@@ -3332,10 +3332,55 @@ private slots:
         QMetaObject::invokeMethod(f.sidebar, "go", Q_ARG(QVariant, dir.filePath("Documents")));
         QTRY_COMPARE(f.backend->path(), dir.filePath("Documents"));
         QTRY_VERIFY(!f.sidebar->isVisible());
+        clickItem(f.window, button);
+        QTRY_VERIFY(f.sidebar->isVisible());
+        auto *currentPlace = findVisibleItem(f.sidebar, [&](QQuickItem *item) {
+            return item->property("dropPath").toString() == f.backend->path();
+        });
+        QVERIFY(currentPlace);
+        clickItem(f.window, currentPlace);
+        QTRY_VERIFY(!f.sidebar->isVisible());
+        QCOMPARE(f.backend->path(), dir.filePath("Documents"));
+        QTRY_VERIFY(f.pane->hasActiveFocus());
         f.window->resize(1100, 600);
         QTRY_VERIFY(f.sidebar->isVisible());
         QTRY_COMPARE(f.pane->width(), dockedWidth);
         QVERIFY(!button->isVisible());
+    }
+
+    void compactSidebarClosesOnSplitAndPathBarsStayAligned()
+    {
+        QTemporaryDir dir;
+        QVERIFY(QDir(dir.path()).mkpath("Documents"));
+        FolioWindowFixture f(dir.path(), dir.path(), QStringLiteral("grid"), QSize(1100, 600), 1);
+        QVERIFY(f.ready);
+        auto *button = f.pane->findChild<QQuickItem *>("sidebarButton");
+        QVERIFY(button);
+        f.window->resize(700, 600);
+        QTRY_VERIFY(button->isVisible());
+        const int height = f.pane->property("barHeight").toInt();
+        QCOMPARE(height, 44);
+
+        clickItem(f.window, button);
+        QTRY_VERIFY(f.sidebar->hasActiveFocus());
+        QTest::keyClick(f.window, Qt::Key_N, Qt::ControlModifier | Qt::AltModifier);
+        QQuickItem *right = nullptr;
+        QTRY_VERIFY((right = f.window->property("rightPane").value<QQuickItem *>()));
+        QTRY_VERIFY(right->hasActiveFocus());
+        QTRY_VERIFY(!f.sidebar->isVisible());
+
+        for (auto *pane : {right, f.pane}) {
+            QMetaObject::invokeMethod(pane, "focusView");
+            QTRY_VERIFY(pane->hasActiveFocus());
+            QTest::keyClick(f.window, Qt::Key_L, Qt::ControlModifier);
+            QTRY_VERIFY(pane->property("editingPath").toBool());
+            QCOMPARE(f.pane->property("barHeight").toInt(), height);
+            QCOMPARE(right->property("barHeight").toInt(), height);
+            QTest::keyClick(f.window, Qt::Key_Escape);
+            QTRY_VERIFY(!pane->property("editingPath").toBool());
+            QCOMPARE(f.pane->property("barHeight").toInt(), height);
+            QCOMPARE(right->property("barHeight").toInt(), height);
+        }
     }
 
     void compactSidebarAcceptsFileDrags()

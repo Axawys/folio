@@ -121,10 +121,12 @@ Rectangle {
     // Transparent: the window draws one bar across the whole top, so the
     // path bars of one or two panes read as part of it.
     color: "transparent"
-    implicitHeight: Math.max(Math.round(42 * theme.textScale), Math.ceil(row.implicitHeight) + 6)
+    // Reserve the same room for breadcrumbs, search and path editing in each pane.
+    implicitHeight: Math.max(Math.round(44 * theme.textScale),
+                             Math.ceil(fieldMetrics.height) + pathField.topPadding + pathField.bottomPadding + 6)
+    FontMetrics { id: fieldMetrics; font: pathField.font }
 
     RowLayout {
-        id: row
         anchors.fill: parent
         anchors.leftMargin: bar.sidebarToggle ? 10 : 26
         anchors.rightMargin: 14

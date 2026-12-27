@@ -33,6 +33,9 @@ Rectangle {
         if (pane)
             pane.startAt(path)
         target.navigate(path)
+        // Choosing the current folder does not emit pathChanged.
+        if (overlay && !dragging)
+            finish()
     }
     function finish() {
         closeRequested()

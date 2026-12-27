@@ -111,7 +111,11 @@ ApplicationWindow {
     // The process works in the folder the window used last shows, in the
     // pane used last, for Omarchy's terminal key to open there.
     onActiveChanged: if (active && activePane) activePane.paneBackend.keepWorkingDirectory()
-    onActivePaneChanged: if (active && activePane) activePane.paneBackend.keepWorkingDirectory()
+    onActivePaneChanged: {
+        sidebarOpen = false
+        if (active && activePane)
+            activePane.paneBackend.keepWorkingDirectory()
+    }
 
     // Remembers the view between launches (~/.config/folio/folio.conf).
     Settings {
